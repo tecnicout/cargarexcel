@@ -1,0 +1,110 @@
+// Esquema de base de datos con Prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Modelo principal de empleado
+model Employee {
+  id                    Int       @id @default(autoincrement())
+  employeeCode          String    @unique @map("employee_code") // Código numérico único generado automáticamente
+  documentNumber        String    @unique @map("document_number") // Número de documento de identidad
+  fullName              String    @map("full_name") // Nombre completo
+  company               String    // Empresa donde labora
+  currentPosition       String    @map("current_position") // Cargo actual
+  startDate             DateTime  @map("start_date") // Fecha de ingreso
+  phoneNumber           String    @map("phone_number") // Número de celular
+  email                 String    @unique // Correo electrónico
+  
+  // Metadatos del sistema
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+  isActive              Boolean   @default(true) @map("is_active")
+  
+  // Relación con historial de cargos
+  jobHistory            JobHistory[]
+  
+  // Información de carga (si vino de Excel)
+  uploadBatch           UploadBatch? @relation(fields: [uploadBatchId], references: [id])
+  uploadBatchId         Int?         @map("upload_batch_id")
+
+  @@map("employees")
+}
+
+// Modelo para historial de cargos
+model JobHistory {
+  id                    Int       @id @default(autoincrement())
+  employeeId            Int       @map("employee_id")
+  employee              Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  
+  position              String    // Cargo desempeñado
+  company               String?   // Empresa (opcional si es la misma)
+  startDate             DateTime  @map("start_date") // Fecha de inicio del cargo
+  endDate               DateTime? @map("end_date") // Fecha de fin del cargo (null si es actual)
+  description           String?   // Descripción adicional del cargo
+  
+  // Metadatos
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  @@map("job_history")
+}
+
+// Modelo para tracking de cargas de Excel
+model UploadBatch {
+  id                    Int       @id @default(autoincrement())
+  fileName              String    @map("file_name") // Nombre del archivo original
+  fileSize              Int       @map("file_size") // Tamaño del archivo en bytes
+  totalRecords          Int       @map("total_records") // Total de registros en el archivo
+  successfulRecords     Int       @map("successful_records") // Registros procesados exitosamente
+  failedRecords         Int       @map("failed_records") // Registros que fallaron
+    // Metadatos de procesamiento
+  uploadedAt            DateTime  @default(now()) @map("uploaded_at")
+  processedAt           DateTime? @map("processed_at")
+  status                String    @default("PENDING") // PENDING, COMPLETED, FAILED, PARTIAL
+  errorLog              String?   @map("error_log") // Log de errores en formato JSON
+  
+  // Relación con empleados creados en esta carga
+  employees             Employee[]
+
+  @@map("upload_batches")
+}
+
+// Estados posibles de una carga - Usando String en lugar de enum para SQLite
+// Valores: PENDING, COMPLETED, FAILED, PARTIAL
+
+// Modelo para logs del sistema
+model SystemLog {
+  id                    Int       @id @default(autoincrement())
+  level                 String    // INFO, WARNING, ERROR, DEBUG
+  message               String    // Mensaje del log
+  details               String?   // Detalles adicionales en JSON
+  source                String?   // Fuente del log (controller, service, etc.)
+  
+  // Metadatos
+  createdAt             DateTime  @default(now()) @map("created_at")
+  userId                String?   @map("user_id") // ID del usuario si aplica
+
+  @@map("system_logs")
+}
+
+// Niveles de log - Usando String en lugar de enum para SQLite
+// Valores: INFO, WARNING, ERROR, DEBUG
+
+// Modelo para configuración del sistema
+model SystemConfig {
+  id                    Int       @id @default(autoincrement())
+  key                   String    @unique // Clave de configuración
+  value                 String    // Valor de configuración
+  description           String?   // Descripción de la configuración
+  
+  // Metadatos
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  @@map("system_config")
+}

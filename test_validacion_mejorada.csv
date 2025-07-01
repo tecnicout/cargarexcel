@@ -1,0 +1,13 @@
+documento_identidad,nombre_completo,empresa,cargo_actual,fecha_ingreso,celular,correo
+12345678,Juan Pérez,Molinos Sonora,Gerente,2023-01-15,3001234567,juan@example.com
+23456789,María García,Molinos Sonora,Analista,2023-02-01,3002345678,maria@example.com
+34567890,Carlos López,Molinos Sonora,Coordinador,2023-03-10,3003456789,carlos@example.com
+45678901,Ana Silva,Molinos Sonora,Asistente,2023-04-05,3004567890,ana@example.com
+56789012,Luis Torres,Molinos Sonora,Supervisor,2023-05-20,3005678901,luis@example.com
+67890123,Sofia Chen,Molinos Sonora,Especialista,2023-06-15,3006789012,sofia@example.com
+78901234,Pedro Ramírez,Molinos Sonora,Técnico,2023-07-01,3007890123,pedro@example.com
+,Roberto Morales,Molinos Sonora,Operador,2023-08-10,3008901234,roberto@example.com
+90123456,Laura Vásquez,Molinos Sonora,Coordinadora,fecha_invalida,3009012345,laura@example.com
+01234567,Diego Herrera,Molinos Sonora,Analista,2023-10-05,telefono_invalido,diego@example.com
+11234567,Carmen Ruiz,Molinos Sonora,Asistente,2023-11-15,3001112345,correo_invalido
+22345678,Fernando Castro,Molinos Sonora,Supervisor,2023-12-01,3002223456,fernando@example.com

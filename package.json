@@ -1,0 +1,21 @@
+{
+  "name": "employee-management-platform",
+  "version": "1.0.0",
+  "description": "Plataforma profesional para carga de archivos Excel y gestión de registros de empleados",
+  "main": "server.js",
+  "scripts": {
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "server": "cd backend && npm run dev",
+    "client": "cd frontend && npm run dev",
+    "build": "cd frontend && npm run build && cd ../backend && npm run build",
+    "start": "cd backend && npm start",
+    "install-all": "npm install && cd backend && npm install && cd ../frontend && npm install",
+    "setup": "npm run install-all && cd backend && npx prisma generate && npx prisma db push"
+  },
+  "keywords": ["excel", "employee-management", "react", "nodejs", "postgresql"],
+  "author": "Professional Development Team",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
