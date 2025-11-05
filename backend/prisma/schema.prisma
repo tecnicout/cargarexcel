@@ -108,3 +108,239 @@ model SystemConfig {
 
   @@map("system_config")
 }
+
+// ============================================
+// DOCUMENT MANAGEMENT SYSTEM (DMS) MODELS
+// ============================================
+
+// Modelo de Usuario para el sistema DMS
+model User {
+  id                    Int       @id @default(autoincrement())
+  email                 String    @unique
+  password              String    // Hash de la contraseña
+  firstName             String    @map("first_name")
+  lastName              String    @map("last_name")
+  isActive              Boolean   @default(true) @map("is_active")
+  
+  // Relaciones
+  roleId                Int       @map("role_id")
+  role                  Role      @relation(fields: [roleId], references: [id])
+  departmentId          Int?      @map("department_id")
+  department            Department? @relation(fields: [departmentId], references: [id])
+  
+  // Documentos creados
+  documentsCreated      Document[] @relation("DocumentCreator")
+  
+  // Pasos de workflow asignados
+  workflowStepsAssigned WorkflowStep[]
+  
+  // Comentarios realizados
+  comments              Comment[]
+  
+  // Historial de acciones
+  documentHistory       DocumentHistory[]
+  
+  // Versiones de documentos subidas
+  documentVersions      DocumentVersion[]
+  
+  // Metadatos
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+  lastLogin             DateTime? @map("last_login")
+
+  @@map("users")
+}
+
+// Modelo de Roles
+model Role {
+  id                    Int       @id @default(autoincrement())
+  name                  String    @unique // ADMIN, MANAGER, USER, VIEWER
+  displayName           String    @map("display_name") // Nombre para mostrar
+  description           String?
+  permissions           String    // JSON con permisos específicos
+  
+  // Relaciones
+  users                 User[]
+  
+  // Metadatos
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  @@map("roles")
+}
+
+// Modelo de Departamentos/Áreas
+model Department {
+  id                    Int       @id @default(autoincrement())
+  name                  String    @unique
+  description           String?
+  code                  String    @unique // Código corto del departamento
+  workflowOrder         Int       @map("workflow_order") // Orden en el flujo de trabajo
+  isActive              Boolean   @default(true) @map("is_active")
+  
+  // Relaciones
+  users                 User[]
+  documents             Document[]
+  workflowSteps         WorkflowStep[]
+  
+  // Metadatos
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  @@map("departments")
+}
+
+// Modelo de Documentos
+model Document {
+  id                    Int       @id @default(autoincrement())
+  title                 String
+  description           String?
+  documentType          String    @map("document_type") // INVOICE, CONTRACT, REPORT, etc.
+  documentNumber        String?   @unique @map("document_number") // Número de documento único
+  
+  // Archivo
+  fileName              String    @map("file_name")
+  fileUrl               String    @map("file_url") // Ruta del archivo
+  fileSize              Int       @map("file_size")
+  mimeType              String    @map("mime_type")
+  
+  // Estado y workflow
+  status                String    @default("DRAFT") // DRAFT, IN_REVIEW, APPROVED, REJECTED, COMPLETED
+  priority              String    @default("NORMAL") // LOW, NORMAL, HIGH, URGENT
+  currentVersion        Int       @default(1) @map("current_version")
+  
+  // Departamento actual
+  currentDepartmentId   Int?      @map("current_department_id")
+  currentDepartment     Department? @relation(fields: [currentDepartmentId], references: [id])
+  
+  // Creador
+  createdById           Int       @map("created_by_id")
+  createdBy             User      @relation("DocumentCreator", fields: [createdById], references: [id])
+  
+  // Relaciones
+  workflowSteps         WorkflowStep[]
+  comments              Comment[]
+  versions              DocumentVersion[]
+  history               DocumentHistory[]
+  
+  // Metadatos
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+  completedAt           DateTime? @map("completed_at")
+  dueDate               DateTime? @map("due_date")
+
+  @@map("documents")
+}
+
+// Modelo de Pasos del Workflow
+model WorkflowStep {
+  id                    Int       @id @default(autoincrement())
+  
+  // Documento y departamento
+  documentId            Int       @map("document_id")
+  document              Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  
+  departmentId          Int       @map("department_id")
+  department            Department @relation(fields: [departmentId], references: [id])
+  
+  // Estado del paso
+  status                String    @default("PENDING") // PENDING, IN_PROGRESS, APPROVED, REJECTED, RETURNED
+  stepOrder             Int       @map("step_order") // Orden del paso en el workflow
+  
+  // Asignación
+  assignedToId          Int?      @map("assigned_to_id")
+  assignedTo            User?     @relation(fields: [assignedToId], references: [id])
+  
+  // Decisión
+  decision              String?   // APPROVE, REJECT, REQUEST_CHANGES
+  decisionNotes         String?   @map("decision_notes")
+  
+  // Relaciones
+  comments              Comment[]
+  
+  // Metadatos
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+  startedAt             DateTime? @map("started_at")
+  completedAt           DateTime? @map("completed_at")
+
+  @@map("workflow_steps")
+}
+
+// Modelo de Comentarios
+model Comment {
+  id                    Int       @id @default(autoincrement())
+  
+  // Documento
+  documentId            Int       @map("document_id")
+  document              Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  
+  // Paso del workflow (opcional)
+  workflowStepId        Int?      @map("workflow_step_id")
+  workflowStep          WorkflowStep? @relation(fields: [workflowStepId], references: [id], onDelete: Cascade)
+  
+  // Usuario que comenta
+  userId                Int       @map("user_id")
+  user                  User      @relation(fields: [userId], references: [id])
+  
+  // Contenido
+  content               String
+  isInternal            Boolean   @default(false) @map("is_internal") // Comentario interno o visible para todos
+  
+  // Metadatos
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  @@map("comments")
+}
+
+// Modelo de Versiones de Documentos
+model DocumentVersion {
+  id                    Int       @id @default(autoincrement())
+  
+  // Documento
+  documentId            Int       @map("document_id")
+  document              Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  
+  // Versión
+  version               Int
+  fileName              String    @map("file_name")
+  fileUrl               String    @map("file_url")
+  fileSize              Int       @map("file_size")
+  mimeType              String    @map("mime_type")
+  
+  // Cambios
+  changeDescription     String?   @map("change_description")
+  
+  // Usuario que subió
+  uploadedById          Int       @map("uploaded_by_id")
+  uploadedBy            User      @relation(fields: [uploadedById], references: [id])
+  
+  // Metadatos
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  @@map("document_versions")
+}
+
+// Modelo de Historial de Documentos (Audit Trail)
+model DocumentHistory {
+  id                    Int       @id @default(autoincrement())
+  
+  // Documento
+  documentId            Int       @map("document_id")
+  document              Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  
+  // Acción
+  action                String    // CREATED, UPDATED, MOVED, APPROVED, REJECTED, COMMENTED, etc.
+  description           String    // Descripción de la acción
+  details               String?   // Detalles adicionales en JSON
+  
+  // Usuario que realizó la acción
+  performedById         Int       @map("performed_by_id")
+  performedBy           User      @relation(fields: [performedById], references: [id])
+  
+  // Metadatos
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  @@map("document_history")
+}
